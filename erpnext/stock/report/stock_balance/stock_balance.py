@@ -769,7 +769,15 @@ class StockBalanceReport:
 
 	@staticmethod
 	def get_inventory_dimension_fields():
-		return [dimension.fieldname for dimension in get_inventory_dimensions()]
+		# Dimensions are a quantity-only sub-ledger and no longer live on Stock Ledger Entry, so
+		# this column-based report can only surface dimensions that still have a real SLE column
+		# (legacy ones during the transition). Sub-ledger-backed dimension reporting is a separate
+		# feature; this guard keeps the report from querying columns that don't exist.
+		return [
+			dimension.fieldname
+			for dimension in get_inventory_dimensions()
+			if frappe.db.has_column("Stock Ledger Entry", dimension.fieldname)
+		]
 
 	@staticmethod
 	def get_opening_fifo_queue(report_data):

@@ -18,6 +18,7 @@
   "apply_to_all_doctypes",
   "column_break_niy2u",
   "validate_negative_stock",
+  "negative_stock_validation_method",
   "column_break_13",
   "document_type",
   "type_of_transaction",
@@ -178,11 +179,20 @@
    "fieldname": "validate_negative_stock",
    "fieldtype": "Check",
    "label": "Validate Negative Stock"
+  },
+  {
+   "default": "Per Dimension",
+   "depends_on": "validate_negative_stock",
+   "description": "Per Dimension validates each inventory dimension's available balance independently. Combined validates the exact combination of all negative-stock dimensions present on a line together.",
+   "fieldname": "negative_stock_validation_method",
+   "fieldtype": "Select",
+   "label": "Negative Stock Validation Method",
+   "options": "Per Dimension\nCombined"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-08 10:10:16.884388",
+ "modified": "2026-06-20 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Stock",
  "name": "Inventory Dimension",
