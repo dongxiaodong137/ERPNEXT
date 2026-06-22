@@ -28,8 +28,9 @@ erpnext.financial_statements = {
 	},
 
 	is_blank_row: function (data) {
+		if (!data) return false;
+		if (data.segment_values || data._segment_info) return false;
 		return (
-			data &&
 			!data.account &&
 			!data.accounts &&
 			!data.child_accounts &&
