@@ -532,7 +532,14 @@ def get_serial_and_batch_bundles(filters):
 
 
 def get_inventory_dimension_fields():
-	return [dimension.fieldname for dimension in get_inventory_dimensions()]
+	# Inventory dimensions are stored in the qty-only sub-ledger now, not as columns on
+	# Stock Ledger Entry. Only legacy installs still carry the per-dimension columns, so
+	# restrict the selection to fields that physically exist to avoid "Unknown column" errors.
+	return [
+		dimension.fieldname
+		for dimension in get_inventory_dimensions()
+		if frappe.db.has_column("Stock Ledger Entry", dimension.fieldname)
+	]
 
 
 def get_items(filters):

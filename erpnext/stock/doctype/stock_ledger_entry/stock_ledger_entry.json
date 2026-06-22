@@ -20,6 +20,7 @@
   "voucher_no",
   "voucher_detail_no",
   "serial_and_batch_bundle",
+  "inventory_dimension_bundle",
   "dependant_sle_voucher_detail_no",
   "section_break_11",
   "recalculate_rate",
@@ -320,6 +321,15 @@
    "fieldtype": "Link",
    "label": "Serial and Batch Bundle",
    "options": "Serial and Batch Bundle",
+   "search_index": 1
+  },
+  {
+   "fieldname": "inventory_dimension_bundle",
+   "fieldtype": "Link",
+   "label": "Inventory Dimension Bundle",
+   "no_copy": 1,
+   "options": "Inventory Dimension Bundle",
+   "print_hide": 1,
    "search_index": 1
   },
   {

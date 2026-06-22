@@ -491,3 +491,5 @@ erpnext.patches.v16_0.migrate_subscription_generate_invoice_at
 erpnext.patches.v16_0.rename_subscription_billing_period_fields
 erpnext.patches.v16_0.drop_redundant_serial_no_index_from_sabb
 erpnext.patches.v16_0.set_default_close_opportunity_after_days
+erpnext.patches.v16_0.migrate_inventory_dimensions_to_bundles
+erpnext.patches.v16_0.drop_legacy_inventory_dimension_fields
