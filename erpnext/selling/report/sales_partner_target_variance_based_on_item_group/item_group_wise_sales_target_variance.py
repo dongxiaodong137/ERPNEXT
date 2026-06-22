@@ -55,7 +55,9 @@ def get_data(filters, period_list, partner_doctype):
 		if d.item_group:
 			sales_user_wise_item_groups[d.parent].append(d.item_group)
 
-	date_field = "transaction_date" if filters.get("doctype") == "Sales Order" else "posting_date"
+	date_field = (
+		"transaction_date" if filters.get("doctype") in ("Sales Order", "Purchase Order") else "posting_date"
+	)
 
 	actual_data = get_actual_data(filters, sales_users, date_field, sales_field)
 
@@ -243,6 +245,13 @@ def get_actual_data(filters, sales_users_or_territory_data, date_field, sales_fi
 		sales_field_col = sales_team[sales_field]
 
 		query = query.inner_join(sales_team).on(sales_team.parent == parent_doc.name)
+	elif sales_field == "purchase_person":
+		purchase_team = frappe.qb.DocType("Purchase Team")
+		stock_qty = child_doc.stock_qty * purchase_team.allocated_percentage / 100
+		net_amount = child_doc.base_net_amount * purchase_team.allocated_percentage / 100
+		sales_field_col = purchase_team[sales_field]
+
+		query = query.inner_join(purchase_team).on(purchase_team.parent == parent_doc.name)
 	else:
 		stock_qty = child_doc.stock_qty
 		net_amount = child_doc.base_net_amount

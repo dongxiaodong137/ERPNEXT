@@ -248,6 +248,13 @@ def get_preset_records(country=None):
 			"is_group": 1,
 			"parent_sales_person": "",
 		},
+		# Purchase Person
+		{
+			"doctype": "Purchase Person",
+			"purchase_person_name": _("Purchase Team"),
+			"is_group": 1,
+			"parent_purchase_person": "",
+		},
 		# Mode of Payment
 		{
 			"doctype": "Mode of Payment",
@@ -328,6 +335,7 @@ def install(country=None):
 		("Industry Type", "industry", "industry_type.txt"),
 		("UTM Source", "name", "marketing_source.txt"),
 		("Sales Partner Type", "sales_partner_type", "sales_partner_type.txt"),
+		("Purchase Partner Type", "purchase_partner_type", "purchase_partner_type.txt"),
 	):
 		records += [{"doctype": doctype, title_field: title} for title in read_lines(filename)]
 
