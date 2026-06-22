@@ -173,6 +173,10 @@ frappe.query_reports["Accounts Payable"] = {
 		return value;
 	},
 
+	get_datatable_options(options) {
+		return Object.assign(options, { checkboxColumn: true });
+	},
+
 	onload: function (report) {
 		report.page.add_inner_button(__("Accounts Payable Summary"), function () {
 			var filters = report.get_values();
@@ -182,7 +186,171 @@ frappe.query_reports["Accounts Payable"] = {
 		if (frappe.boot.sysdefaults.default_ageing_range) {
 			report.set_filter_value("range", frappe.boot.sysdefaults.default_ageing_range);
 		}
+
+		if (frappe.model.can_create("Payment Entry")) {
+			report.page.add_inner_button(
+				__("Create Payment Entries"),
+				function () {
+					erpnext.accounts.create_payment_entries_from_payable_report(report);
+				},
+				__("Actions")
+			);
+		}
 	},
+};
+
+frappe.provide("erpnext.accounts");
+erpnext.accounts.create_payment_entries_from_payable_report = function (report) {
+	const datatable = report.datatable;
+	if (!datatable) return;
+
+	const rows = datatable.rowmanager
+		.getCheckedRows()
+		.map((i) => datatable.datamanager.data[i])
+		.filter((r) => r && r.voucher_type === "Purchase Invoice" && r.voucher_no);
+
+	if (!rows.length) {
+		frappe.msgprint(__("Select one or more Purchase Invoice rows"));
+		return;
+	}
+
+	// build per-supplier summary
+	const supplierMap = {};
+	for (const r of rows) {
+		if (!supplierMap[r.party]) {
+			supplierMap[r.party] = { count: 0, outstanding: 0 };
+		}
+		supplierMap[r.party].count += 1;
+		supplierMap[r.party].outstanding += r.outstanding || 0;
+	}
+
+	const overviewData = Object.entries(supplierMap).map(([supplier, d]) => ({
+		supplier,
+		invoices: d.count,
+		outstanding: d.outstanding,
+	}));
+
+	const groupingData = Object.entries(supplierMap)
+		.filter(([, d]) => d.count > 1)
+		.map(([supplier]) => ({ supplier, group: 1 }));
+
+	const overviewFields = [
+		{
+			fieldtype: "Data",
+			fieldname: "supplier",
+			label: __("Supplier"),
+			read_only: 1,
+			in_list_view: 1,
+			width: "50%",
+		},
+		{
+			fieldtype: "Int",
+			fieldname: "invoices",
+			label: __("Invoices"),
+			read_only: 1,
+			in_list_view: 1,
+			width: "20%",
+		},
+		{
+			fieldtype: "Float",
+			fieldname: "outstanding",
+			label: __("Outstanding"),
+			read_only: 1,
+			in_list_view: 1,
+			width: "30%",
+		},
+	];
+
+	const groupingFields = [
+		{
+			fieldtype: "Data",
+			fieldname: "supplier",
+			label: __("Supplier"),
+			read_only: 1,
+			in_list_view: 1,
+			width: "80%",
+		},
+		{
+			fieldtype: "Check",
+			fieldname: "group",
+			label: __("Group"),
+			default: 1,
+			in_list_view: 1,
+			width: "20%",
+		},
+	];
+
+	const dialog = new frappe.ui.Dialog({
+		title: __("Create Payment Entries"),
+		fields: [
+			{
+				fieldname: "supplier_overview",
+				fieldtype: "Table",
+				label: __("Supplier Overview"),
+				cannot_add_rows: true,
+				cannot_delete_rows: true,
+				fields: overviewFields,
+				data: overviewData,
+			},
+			{
+				fieldname: "group_by_supplier",
+				fieldtype: "Check",
+				label: __("Group invoices by supplier"),
+				description: __("Combines invoices from the same supplier into a single Payment Entry"),
+				default: 0,
+			},
+			{
+				fieldtype: "Section Break",
+				depends_on: "eval:doc.group_by_supplier",
+			},
+			{
+				fieldname: "supplier_grouping",
+				fieldtype: "Table",
+				label: __("Select suppliers to group"),
+				depends_on: "eval:doc.group_by_supplier",
+				cannot_add_rows: true,
+				cannot_delete_rows: true,
+				fields: groupingFields,
+				data: groupingData,
+			},
+		],
+		primary_action_label: __("Create"),
+		secondary_action_label: __("Cancel"),
+		secondary_action() {
+			dialog.hide();
+			report.datatable.rowmanager.checkAll(false);
+		},
+		primary_action(values) {
+			dialog.hide();
+
+			const groupedSuppliers = new Set(
+				values.group_by_supplier
+					? (values.supplier_grouping || []).filter((r) => r.group).map((r) => r.supplier)
+					: []
+			);
+
+			const grouped_invoices = [];
+			const ungrouped_invoices = [];
+			for (const r of rows) {
+				const payload = {
+					voucher_no: r.voucher_no,
+					supplier: r.party,
+					party_account: r.party_account,
+				};
+				(groupedSuppliers.has(r.party) ? grouped_invoices : ungrouped_invoices).push(payload);
+			}
+
+			frappe
+				.call({
+					method: "erpnext.accounts.bulk_payment.create_payment_entries",
+					args: { grouped_invoices, ungrouped_invoices },
+				})
+				.then(() => {
+					report.datatable.rowmanager.checkAll(false);
+				});
+		},
+	});
+	dialog.show();
 };
 
 erpnext.utils.add_dimensions("Accounts Payable", 10);
